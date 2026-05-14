@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>设置 - LLM Nexus Proxy</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="sub">
+  <div class="sidebar"></div>
+  <div class="main">
+    <div class="topbar"><div class="topbar-t">系统设置</div><div class="topbar-r"><button class="theme-btn" id="themeBtn" onclick="toggleTheme()">Light</button></div></div>
+    <div class="content"><div class="cd"><div class="ch"><div class="ct-t">系统设置</div></div><div id="sc2"></div></div></div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+<script>
+renderSidebar('settings');initTheme();ensureAuth();loadSett();
+async function loadSett(){try{const c=await A('/admin/config');const s=c.server,a=c.auth||{},rl=c.rate_limit;document.getElementById('sc2').innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div><div style="font-size:12px;font-weight:600;margin-bottom:6px">服务器</div><div class="ti"><span class="td"></span>监听: ${s.host}</div><div class="ti"><span class="td"></span>端口: ${s.port}</div><div class="ti"><span class="td"></span>前缀: ${s.api_prefix}</div></div><div><div style="font-size:12px;font-weight:600;margin-bottom:6px">速率限制</div><div class="ti"><span class="td"></span>启用: ${rl.enabled?'是':'否'}</div><div class="ti"><span class="td"></span>请求/分: ${rl.requests_per_minute}</div><div class="ti"><span class="td"></span>Tokens/分: ${rl.tokens_per_minute}</div></div></div><div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--b)"><div style="font-size:12px;font-weight:600;margin-bottom:10px">本地鉴权</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><span style="font-size:11px;color:var(--s)">API 鉴权</span><div style="display:flex;align-items:center;gap:6px"><span class="badge ${a.enabled?'b1':'b0'}">${a.enabled?'ON':'OFF'}</span><div class="tg ${a.enabled?'on':''}" onclick="tgAuth(this)"></div></div></div><div style="font-size:10px;color:var(--t);margin-bottom:4px">客户端调用 /v1/* 时需 Bearer 此密钥</div><div class="pk"><input class="ki" type="text" placeholder="API Key" value="${a.api_key||''}" id="ak"><button class="bt bs" onclick="svAK('api_key')">Save</button></div></div><div><div style="font-size:11px;color:var(--s);margin-bottom:6px">Admin 密钥</div><div style="font-size:10px;color:var(--t);margin-bottom:4px">管理接口鉴权，留空不鉴权</div><div class="pk"><input class="ki" type="password" placeholder="Admin Key" value="${a.admin_key||''}" id="adk"><button class="bt bs" onclick="svAK('admin_key')">Save</button></div></div></div></div>`}catch(e){}}
+async function tgAuth(el){try{const c=await A('/admin/config');const cur=c.auth?.enabled||false;await A('/admin/auth','PUT',{enabled:!cur});el.classList.toggle('on');const b=el.parentElement.querySelector('.badge');b.textContent=!cur?'ON':'OFF';b.className=`badge ${!cur?'b1':'b0'}`;toast(!cur?'auth on':'auth off')}catch(e){}}
+async function svAK(f){const v=document.getElementById(f==='api_key'?'ak':'adk').value;try{await A('/admin/auth','PUT',{[f]:v});if(f==='api_key')localStorage.setItem('proxy_auth',JSON.stringify({apiKey:v}));toast('saved')}catch(e){toast('fail')}}
+</script>
+</body>
+</html>

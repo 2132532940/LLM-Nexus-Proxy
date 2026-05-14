@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>供应商 - LLM Nexus Proxy</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="sub">
+  <div class="sidebar"></div>
+  <div class="main">
+    <div class="topbar"><div class="topbar-t">供应商管理</div><div class="topbar-r"><button class="bt bp" onclick="showAddProv()">+ 添加供应商</button><button class="theme-btn" id="themeBtn" onclick="toggleTheme()">Light</button></div></div>
+    <div class="content">
+      <div class="cd"><div class="ch"><div><div class="ct-t">API 供应商</div><div class="ct-s">点击供应商进入详细设置</div></div></div><div class="pg" id="pv"></div></div>
+    </div>
+  </div>
+</div>
+<div id="mc"></div>
+<script src="/static/app.js"></script>
+<script>
+renderSidebar('providers');initTheme();ensureAuth();loadProvs();
+async function loadProvs(){try{const c=await A('/admin/config');document.getElementById('pv').innerHTML=Object.entries(c.providers).map(([n,c2])=>{const pt=c2.provider_type||'openai';const keyCount=(c2.api_keys||[]).filter(k=>k&&!k.includes('****')).length;const modCount=c2.models.length;const aliasCount=Object.keys(c2.model_aliases||{}).length;return`<a class="pc" href="/provider-detail.html?name=${encodeURIComponent(n)}" style="cursor:pointer;text-decoration:none;color:var(--p)"><div class="ph"><span class="pn">${n}</span><div style="display:flex;align-items:center;gap:6px"><span style="font-size:10px;color:var(--t)">${pt}</span><span class="badge ${c2.enabled?'b1':'b0'}">${c2.enabled?'ON':'OFF'}</span></div></div><div class="pi">${c2.base_url}</div><div style="margin-top:8px;display:flex;gap:8px;font-size:11px;color:var(--t)"><span>Keys: ${keyCount}</span><span>·</span><span>模型: ${modCount}</span><span>·</span><span>别名: ${aliasCount}</span></div></a>`}).join('')}catch(e){}}
+function showAddProv(){document.getElementById('mc').innerHTML=`<div class="mo" onclick="if(event.target===this)clM()"><div class="md"><div class="md-t">添加供应商</div><div class="md-r"><label class="md-l">名称</label><input class="md-i" id="x-n" placeholder="mistral, groq, zhipu"></div><div class="md-r"><label class="md-l">Base URL</label><input class="md-i" id="x-u" placeholder="https://api.example.com"></div><div class="md-r"><label class="md-l">API Key</label><input class="md-i" id="x-k" type="password"></div><div class="md-r"><label class="md-l">类型</label><select class="md-s" id="x-t"><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic</option><option value="google">Google/Gemini</option></select></div><div class="md-r"><label class="md-l">模型 (逗号分隔)</label><input class="md-i" id="x-m" placeholder="model-a, model-b"></div><div class="md-a"><button class="bt" onclick="clM()">取消</button><button class="bt bp" onclick="subProv()">添加</button></div></div></div>`}
+async function subProv(){const n=document.getElementById('x-n').value.trim(),u=document.getElementById('x-u').value.trim(),k=document.getElementById('x-k').value.trim(),t=document.getElementById('x-t').value,ms=document.getElementById('x-m').value.trim();if(!n||!u){toast('名称和URL必填');return}const models=ms?ms.split(',').map(s=>s.trim()).filter(Boolean):[];const api_keys=k?[k]:[];try{await A('/admin/provider','POST',{name:n,base_url:u,api_keys,provider_type:t,models});clM();toast(`${n} added`);loadProvs()}catch(e){toast('add fail')}}
+function clM(){document.getElementById('mc').innerHTML=''}
+</script>
+</body>
+</html>

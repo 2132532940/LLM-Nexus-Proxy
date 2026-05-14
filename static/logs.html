@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>调用日志 - LLM Nexus Proxy</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="sub">
+  <div class="sidebar"></div>
+  <div class="main">
+    <div class="topbar"><div class="topbar-t">调用日志</div><div class="topbar-r"><button class="bt" onclick="loadLogs()">刷新</button><button class="theme-btn" id="themeBtn" onclick="toggleTheme()">Light</button></div></div>
+    <div class="content"><div id="lc"></div></div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+<script>
+renderSidebar('logs');initTheme();ensureAuth();loadLogs();
+async function loadLogs(){try{const d=await A('/admin/logs?limit=80');const c=document.getElementById('lc');if(!d.logs?.length){c.innerHTML='<div class="es">暂无</div>';return}c.innerHTML=`<table class="lt"><thead><tr><th>时间</th><th>供应商</th><th>模型</th><th>状态</th><th>延迟</th><th>Tokens</th><th>模拟</th></tr></thead><tbody>${d.logs.map(l=>`<tr><td>${new Date(l.timestamp*1e3).toLocaleTimeString('zh-CN')}</td><td>${l.provider}</td><td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.model}</td><td><span class="sb2 ${l.status==='success'?'sok':'ser'}">${l.status==='success'?'OK':'ERR'}</span></td><td>${Math.round(l.latency_ms)}ms</td><td>${l.total_tokens||'-'}</td><td>${l.simulation||'-'}</td></tr>`).join('')}</tbody></table>`}catch(e){}}
+setInterval(()=>{loadLogs()},15000);
+</script>
+</body>
+</html>

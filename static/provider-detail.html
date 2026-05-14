@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>供应商详情 - LLM Nexus Proxy</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.detail-header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.back-btn{display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:var(--rs);border:1px solid var(--b);background:var(--elev);color:var(--s);cursor:pointer;font-size:12px;font-weight:500;transition:all .12s;text-decoration:none}
+.back-btn:hover{border-color:var(--bh);color:var(--p)}
+.detail-name{font-size:20px;font-weight:700}
+.section{margin-bottom:20px}
+.section-title{font-size:13px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.section-title .dot{width:3px;height:14px;background:var(--acc);border-radius:2px}
+.key-row{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.key-row .ki{flex:1}
+.model-tag{display:inline-block;padding:2px 8px;border-radius:3px;font-size:11px;background:rgba(59,130,246,.08);color:var(--acc);margin:2px;border:1px solid rgba(59,130,246,.2);cursor:default}
+.alias-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:3px;font-size:11px;background:rgba(20,184,166,.08);color:var(--teal);margin:2px;border:1px solid rgba(20,184,166,.2)}
+.alias-arrow{color:var(--t);font-size:9px}
+.info-grid{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:12px}
+.info-grid .label{color:var(--t);font-weight:500}
+.info-grid .value{color:var(--p)}
+</style>
+</head>
+<body>
+<div class="sub">
+  <div class="sidebar"></div>
+  <div class="main">
+    <div class="topbar"><div class="topbar-t" id="top-title">供应商详情</div><div class="topbar-r"><button class="theme-btn" id="themeBtn" onclick="toggleTheme()">Light</button></div></div>
+    <div class="content" id="detail"></div>
+  </div>
+</div>
+<div id="mc"></div>
+<script src="/static/app.js"></script>
+<script>
+renderSidebar('providers');initTheme();ensureAuth();
+const params=new URLSearchParams(window.location.search);
+const provName=params.get('name')||'';
+if(!provName){document.getElementById('detail').innerHTML='<div class="es">缺少供应商名称</div>'}else{loadDetail()}
+
+async function loadDetail(){
+  try{
+    const c=await A('/admin/config');
+    const pc=c.providers[provName];
+    if(!pc){document.getElementById('detail').innerHTML='<div class="es">供应商不存在</div>';return}
+    document.getElementById('top-title').textContent=provName;
+    document.title=provName+' - LLM Nexus Proxy';
+    const pt=pc.provider_type||'openai';
+    const keys=pc.api_keys||[];
+    const models=pc.models||[];
+    const aliases=pc.model_aliases||{};
+    const keyCount=keys.filter(k=>k&&!k.includes('****')).length;
+    const keyHtml=keys.map((k,i)=>`<div class="key-row"><input class="ki" type="password" value="${k}" id="key-${i}" style="flex:1"><button class="bt bs bd2" onclick="this.parentElement.remove()">x</button></div>`).join('');
+    const modelHtml=models.map(m=>`<span class="model-tag">${m}</span>`).join('');
+    const aliasHtml=Object.entries(aliases).map(([k,v])=>`<span class="alias-tag">${k}<span class="alias-arrow">→</span>${v}</span>`).join('');
+
+    document.getElementById('detail').innerHTML=`
+      <div class="detail-header">
+        <a class="back-btn" href="/providers.html">← 返回列表</a>
+        <div class="detail-name">${provName}</div>
+        <span class="badge ${pc.enabled?'b1':'b0'}" style="font-size:11px">${pc.enabled?'ON':'OFF'}</span>
+        <div class="tg ${pc.enabled?'on':''}" onclick="toggleProv(this)" style="margin-left:8px"></div>
+      </div>
+
+      <div class="cd">
+        <div class="section"><div class="section-title"><span class="dot"></span>基本信息</div>
+          <div class="info-grid">
+            <span class="label">Base URL</span><span class="value">${pc.base_url}</span>
+            <span class="label">类型</span><span class="value">${pt}</span>
+            <span class="label">启用</span><span class="value">${pc.enabled?'是':'否'}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cd">
+        <div class="section">
+          <div class="section-title"><span class="dot"></span>API Keys (${keyCount}) — 轮询调度</div>
+          <div id="key-list">${keyHtml||'<span style="font-size:11px;color:var(--t)">暂无Key</span>'}</div>
+          <div style="margin-top:8px;display:flex;gap:6px">
+            <button class="bt bs" onclick="addKeyRow()">+ 添加Key</button>
+            <button class="bt bs bp" onclick="saveKeys()">保存Keys</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cd">
+        <div class="section">
+          <div class="section-title"><span class="dot"></span>模型 (${models.length})</div>
+          <div id="model-list" style="display:flex;flex-wrap:wrap;gap:2px">${modelHtml||'<span style="font-size:11px;color:var(--t)">暂无</span>'}</div>
+          <div style="margin-top:8px;display:flex;gap:6px">
+            <button class="bt bs" onclick="fetchRemoteModels()">远程拉取</button>
+            <button class="bt bs" onclick="showAddModel()">手动添加</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cd">
+        <div class="section">
+          <div class="section-title"><span class="dot"></span>别名映射 (${Object.keys(aliases).length})</div>
+          <div id="alias-list" style="display:flex;flex-wrap:wrap;gap:2px">${aliasHtml||'<span style="font-size:11px;color:var(--t)">暂无</span>'}</div>
+          <div style="margin-top:8px"><button class="bt bs" onclick="showAddAlias()">添加别名</button></div>
+        </div>
+      </div>
+
+      <div class="cd" style="border-color:rgba(239,68,68,.2)">
+        <div class="section">
+          <div class="section-title" style="color:var(--red)"><span class="dot" style="background:var(--red)"></span>危险操作</div>
+          <button class="bt bd2" onclick="deleteProv()">删除此供应商</button>
+        </div>
+      </div>
+    `;
+  }catch(e){document.getElementById('detail').innerHTML='<div class="es">加载失败</div>'}
+}
+
+async function toggleProv(el){
+  try{
+    const c=await A('/admin/config');
+    const cur=c.providers[provName].enabled;
+    await A(`/admin/provider/${provName}`,'PUT',{enabled:!cur});
+    el.classList.toggle('on');
+    const b=el.parentElement.querySelector('.badge');
+    b.textContent=!cur?'ON':'OFF';b.className=`badge ${!cur?'b1':'b0'}`;
+    toast(!cur?'已启用':'已禁用');
+  }catch(e){toast('fail')}
+}
+
+function addKeyRow(){
+  const el=document.getElementById('key-list');
+  const d=document.createElement('div');d.className='key-row';
+  const idx=el.children.length;
+  d.innerHTML=`<input class="ki" type="text" value="" id="key-new-${idx}" placeholder="sk-xxx" style="flex:1"><button class="bt bs bd2" onclick="this.parentElement.remove()">x</button>`;
+  el.appendChild(d);
+}
+
+async function saveKeys(){
+  const el=document.getElementById('key-list');
+  const keys=Array.from(el.querySelectorAll('input')).map(i=>i.value.trim()).filter(v=>v&&!v.includes('****'));
+  try{await A(`/admin/provider/${provName}`,'PUT',{api_keys:keys});toast(`${keys.length} keys saved`);loadDetail()}catch(e){toast('save fail')}
+}
+
+async function fetchRemoteModels(){
+  const el=document.getElementById('model-list');
+  el.innerHTML='<span class="sp"></span>fetching...';
+  try{
+    const d=await A(`/admin/provider/${provName}/models/remote`);
+    if(!d.models?.length){el.innerHTML='<span style="font-size:11px;color:var(--org)">无法获取</span>';return}
+    const ids=d.models.map(m=>m.id);
+    await A(`/admin/provider/${provName}/models`,'PUT',{models:ids});
+    toast(`${ids.length} models fetched`);loadDetail();
+  }catch(e){el.innerHTML='<span style="font-size:11px;color:var(--red)">fetch fail</span>'}
+}
+
+function showAddModel(){
+  document.getElementById('mc').innerHTML=`<div class="mo" onclick="if(event.target===this)clM()"><div class="md"><div class="md-t">添加模型到 ${provName}</div><div class="md-r"><label class="md-l">模型ID (逗号分隔)</label><input class="md-i" id="x-ms"></div><div class="md-a"><button class="bt" onclick="clM()">取消</button><button class="bt bp" onclick="submitAddModel()">添加</button></div></div></div>`
+}
+async function submitAddModel(){
+  const s=document.getElementById('x-ms').value.trim(),nw=s.split(',').map(x=>x.trim()).filter(Boolean);
+  if(!nw.length){toast('请输入');return}
+  try{const c=await A('/admin/config');const ex=c.providers[provName]?.models||[];await A(`/admin/provider/${provName}/models`,'PUT',{models:[...new Set([...ex,...nw])]});clM();toast(`${nw.length} added`);loadDetail()}catch(e){toast('fail')}
+}
+
+function showAddAlias(){
+  document.getElementById('mc').innerHTML=`<div class="mo" onclick="if(event.target===this)clM()"><div class="md"><div class="md-t">添加别名到 ${provName}</div><div class="md-r"><label class="md-l">别名</label><input class="md-i" id="x-af" placeholder="gpt4"></div><div class="md-r"><label class="md-l">真实模型名</label><input class="md-i" id="x-at" placeholder="gpt-4-0613"></div><div class="md-a"><button class="bt" onclick="clM()">取消</button><button class="bt bp" onclick="submitAddAlias()">添加</button></div></div></div>`
+}
+async function submitAddAlias(){
+  const f=document.getElementById('x-af').value.trim(),t=document.getElementById('x-at').value.trim();
+  if(!f||!t){toast('必填');return}
+  try{const d=await A(`/admin/provider/${provName}/aliases`);const a=d.aliases||{};a[f]=t;await A(`/admin/provider/${provName}/aliases`,'PUT',{aliases:a});clM();toast(`${f} → ${t}`);loadDetail()}catch(e){toast('fail')}
+}
+
+async function deleteProv(){
+  if(!confirm(`删除 "${provName}"？`))return;
+  try{await A(`/admin/provider/${provName}`,'DELETE');toast(`${provName} deleted`);window.location.href='/providers.html'}catch(e){toast('fail')}
+}
+
+function clM(){document.getElementById('mc').innerHTML=''}
+</script>
+</body>
+</html>
