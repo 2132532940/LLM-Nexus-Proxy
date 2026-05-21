@@ -1,6 +1,6 @@
 import { join } from "https://deno.land/std@0.224.0/path/mod.ts";
 
-const DIR = join(new URL(".", import.meta.url).pathname, "data");
+const DIR = join(import.meta.dirname!, "data");
 const FILE = join(DIR, "config.json");
 
 const _keyCounters: Record<string, number> = {};

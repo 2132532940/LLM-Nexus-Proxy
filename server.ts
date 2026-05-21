@@ -4,7 +4,7 @@ import { apply as sim_apply, status as sim_status, toggle as sim_toggle, set_pro
 import { req_log } from "./logger.ts";
 import { join, extname } from "https://deno.land/std@0.224.0/path/mod.ts";
 
-const STATIC = join(new URL(".", import.meta.url).pathname, "static");
+const STATIC = join(import.meta.dirname!, "static");
 
 const MIME_MAP: Record<string, string> = {
   ".html": "text/html",
