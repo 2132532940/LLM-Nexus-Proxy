@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>LLM Nexus Proxy</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="home">
+  <div class="home-logo"><svg width="48" height="48" viewBox="0 0 28 28" fill="none"><rect x="1" y="1" width="26" height="26" rx="5" stroke="currentColor" stroke-width="1.5" fill="none" style="color:var(--acc)"/><path d="M8 14h4l2-4 2 8 2-4h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--acc)"/><circle cx="8" cy="14" r="1.5" fill="currentColor" style="color:var(--acc)"/><circle cx="20" cy="14" r="1.5" fill="currentColor" style="color:var(--acc)"/></svg></div>
+  <div class="home-title">LLM Nexus Proxy</div>
+  <div class="home-sub">大模型聚合统一转发 API 平台</div>
+  <div class="home-grid">
+    <a class="home-card" href="/providers.html"><span class="hc-icon">⬡</span><span class="hc-title">供应商管理</span><span class="hc-desc">管理 API 供应商、密钥、模型和别名映射</span></a>
+    <a class="home-card" href="/simulation.html"><span class="hc-icon">◈</span><span class="hc-title">客户端伪装</span><span class="hc-desc">伪装为 Claude Code 或 Codex 客户端</span></a>
+    <a class="home-card" href="/logs.html"><span class="hc-icon">☰</span><span class="hc-title">调用日志</span><span class="hc-desc">查看请求日志、延迟和状态</span></a>
+    <a class="home-card" href="/keystats.html"><span class="hc-icon">∅</span><span class="hc-title">密钥统计</span><span class="hc-desc">各密钥的 Token 消耗和请求计量</span></a>
+    <a class="home-card" href="/settings.html"><span class="hc-icon">⚙</span><span class="hc-title">系统设置</span><span class="hc-desc">鉴权、速率限制和服务配置</span></a>
+  </div>
+  <div class="home-status"><span><span class="dot"></span>服务运行中</span> <span id="home-prov-count"></span></div>
+  <div class="home-footer">v2.0 · LLM Nexus Proxy</div>
+</div>
+<script src="/static/app.js"></script>
+<script>
+initTheme();
+ensureAuth();
+(async()=>{try{const h=await A('/admin/health');const cnt=Object.keys(h.providers||{}).length;document.getElementById('home-prov-count').textContent=cnt+' 个供应商'}catch(e){}})();
+</script>
+</body>
+</html>

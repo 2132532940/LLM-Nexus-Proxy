@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>客户端伪装 - LLM Nexus Proxy</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="sub">
+  <div class="sidebar"></div>
+  <div class="main">
+    <div class="topbar"><div class="topbar-t">客户端伪装</div><div class="topbar-r"><button class="theme-btn" id="themeBtn" onclick="toggleTheme()">Light</button></div></div>
+    <div class="content"><div id="sm"></div></div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+<script>
+renderSidebar('simulation');initTheme();ensureAuth();loadSim();
+async function loadSim(){try{const s=await A('/admin/simulation');const rh=(h)=>Object.entries(h).map(([k,v])=>`<div class="ti"><span class="td"></span><span style="color:var(--acc);font-weight:500;font-size:11px">${k}</span><span style="color:var(--t);margin-left:6px;word-break:break-all;font-size:11px">${v}</span></div>`).join('');document.getElementById('sm').innerHTML=`<div class="cd"><div class="sg"><div class="sc ${s.claude_code.enabled?'act':''}"><div class="sim-icon sim-c">C</div><div class="st2">Claude Code</div><div class="sd">${s.claude_code.desc}</div><div class="sr"><span class="sl">${s.claude_code.enabled?'已启用':'已禁用'}</span><div class="tg ${s.claude_code.enabled?'on':''}" onclick="tgSim('claude_code',this)"></div></div><div style="font-size:11px;color:var(--t);margin-bottom:4px;font-weight:500">Headers</div><div style="margin-top:6px">${rh(s.claude_code.headers)}</div><div style="margin-top:8px;font-size:11px;color:var(--t);margin-bottom:3px;font-weight:500">System Prompt</div><div style="font-size:11px;color:var(--s);background:var(--bg);border:1px solid var(--b);border-radius:4px;padding:6px;line-height:1.5;word-break:break-all">${s.claude_code.custom_prompt||s.claude_code.default_hint}</div><textarea class="pa" id="sp-cc" placeholder="自定义提示">${s.claude_code.custom_prompt||''}</textarea><div style="margin-top:4px;text-align:right"><button class="bt bs bp" onclick="svSimP('claude_code')">Update</button></div></div><div class="sc ${s.codex.enabled?'act':''}"><div class="sim-icon sim-o">O</div><div class="st2">Codex CLI</div><div class="sd">${s.codex.desc}</div><div class="sr"><span class="sl">${s.codex.enabled?'已启用':'已禁用'}</span><div class="tg ${s.codex.enabled?'on':''}" onclick="tgSim('codex',this)"></div></div><div style="font-size:11px;color:var(--t);margin-bottom:4px;font-weight:500">Headers</div><div style="margin-top:6px">${rh(s.codex.headers)}</div><div style="margin-top:8px;font-size:11px;color:var(--t);margin-bottom:3px;font-weight:500">System Prompt</div><div style="font-size:11px;color:var(--s);background:var(--bg);border:1px solid var(--b);border-radius:4px;padding:6px;line-height:1.5;word-break:break-all">${s.codex.custom_prompt||s.codex.default_hint}</div><textarea class="pa" id="sp-cx" placeholder="自定义提示">${s.codex.custom_prompt||''}</textarea><div style="margin-top:4px;text-align:right"><button class="bt bs bp" onclick="svSimP('codex')">Update</button></div></div></div></div>`}catch(e){}}
+async function tgSim(t,el){try{const on=el.classList.contains('on');await A(`/admin/simulation/${t}/toggle`,'PUT',{enabled:!on});el.classList.toggle('on');el.closest('.sc').classList.toggle('act');el.parentElement.querySelector('.sl').textContent=!on?'已启用':'已禁用';toast(`${t} ${!on?'on':'off'}`)}catch(e){}}
+async function svSimP(t){const id=t==='claude_code'?'sp-cc':'sp-cx';try{await A(`/admin/simulation/${t}/prompt`,'PUT',{system_prompt:document.getElementById(id).value});toast('updated')}catch(e){}}
+</script>
+</body>
+</html>

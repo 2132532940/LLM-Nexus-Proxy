@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>密钥统计 - LLM Nexus Proxy</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="sub">
+  <div class="sidebar"></div>
+  <div class="main">
+    <div class="topbar"><div class="topbar-t">密钥统计</div><div class="topbar-r"><button class="bt" onclick="loadKS()">刷新</button><button class="theme-btn" id="themeBtn" onclick="toggleTheme()">Light</button></div></div>
+    <div class="content">
+      <div class="cd"><div class="ch"><div><div class="ct-t">密钥用量统计</div><div class="ct-s">各密钥的请求次数和 Token 消耗</div></div></div><div id="ks"></div></div>
+    </div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+<script>
+renderSidebar('keystats');initTheme();ensureAuth();loadKS();
+async function loadKS(){try{const d=await A('/admin/key-stats');const keys=d.keys||{};const entries=Object.entries(keys);if(!entries.length){document.getElementById('ks').innerHTML='<div class="es">暂无数据，发送请求后将自动统计</div>';return}let totalReq=0,totalTok=0;entries.forEach(([k,v])=>{totalReq+=v.requests;totalTok+=v.total_tokens});document.getElementById('ks').innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px"><div class="stc"><div class="sv" style="color:var(--acc)">${fmt(totalReq)}</div><div class="slb">总请求</div></div><div class="stc"><div class="sv" style="color:var(--teal)">${fmt(totalTok)}</div><div class="slb">总 Tokens</div></div></div><table class="lt"><thead><tr><th>密钥指纹</th><th>供应商</th><th>请求数</th><th>Prompt Tks</th><th>Completion Tks</th><th>总 Tokens</th></tr></thead><tbody>${entries.sort((a,b)=>b[1].total_tokens-a[1].total_tokens).map(([k,v])=>`<tr><td style="font-family:monospace;font-size:11px">${k}</td><td>${v.provider}</td><td>${v.requests}</td><td>${fmt(v.prompt_tokens)}</td><td>${fmt(v.completion_tokens)}</td><td style="font-weight:600">${fmt(v.total_tokens)}</td></tr>`).join('')}</tbody></table>`}catch(e){document.getElementById('ks').innerHTML='<div class="es">加载失败</div>'}}
+setInterval(()=>{loadKS()},30000);
+</script>
+</body>
+</html>
